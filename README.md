@@ -1,2 +1,2 @@
-# arkanoid-cpp
+# space-invaders-cpp
 Etap I
