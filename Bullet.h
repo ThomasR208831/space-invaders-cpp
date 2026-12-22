@@ -12,6 +12,7 @@ public:
     float getWidth() const;
     float getHeight() const;
     bool isActive() const;
+    bool isPlayerBullet() const;
     bool isOffScreen(float boardHeight) const;
 
 private:

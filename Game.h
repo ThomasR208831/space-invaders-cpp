@@ -15,6 +15,7 @@ public:
     void movePlayerLeft(float dt);
     void movePlayerRight(float dt);
     void playerShoot();
+    void enemyShoot();
     void update(float dt);
 
     const Player& getPlayer() const;
@@ -40,6 +41,7 @@ private:
     std::vector<Bullet> m_bullets;
     std::vector<Enemy> m_enemies;
     float m_shootCooldown;
+    float m_enemyShootTimer;
     float m_enemyDirection;
     float m_enemySpeed;
     int m_score;

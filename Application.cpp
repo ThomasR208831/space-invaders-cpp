@@ -19,6 +19,10 @@ void Application::run() {
 
     while (m_window.isOpen()) {
         float dt = clock.restart().asSeconds();
+        if (dt > 0.05f) {
+            dt = 0.05f; 
+        }
+
         processEvents();
         update(dt);
         render();
@@ -73,6 +77,14 @@ void Application::updateWindowTitle() {
 void Application::render() {
     m_window.clear(sf::Color(15, 15, 30));
 
+    // Przeciwnik
+    for (const auto& enemy : m_game.getEnemies()) {
+        sf::RectangleShape enemyShape({ enemy.getWidth(), enemy.getHeight() });
+        enemyShape.setPosition({ enemy.getX(), enemy.getY() });
+        enemyShape.setFillColor(enemy.getHp() > 1 ? sf::Color::Red : sf::Color::Green);
+        m_window.draw(enemyShape);
+    }
+
     // Gracz
     const Player& player = m_game.getPlayer();
     sf::RectangleShape playerShape({ player.getWidth(), player.getHeight() });
@@ -80,19 +92,11 @@ void Application::render() {
     playerShape.setFillColor(sf::Color::Cyan);
     m_window.draw(playerShape);
 
-    // Pociski
     for (const auto& bullet : m_game.getBullets()) {
         sf::RectangleShape bulletShape({ bullet.getWidth(), bullet.getHeight() });
         bulletShape.setPosition({ bullet.getX(), bullet.getY() });
-        bulletShape.setFillColor(sf::Color::Yellow);
+        bulletShape.setFillColor(bullet.isPlayerBullet() ? sf::Color::Yellow : sf::Color::Magenta);
         m_window.draw(bulletShape);
-    }
-
-    for (const auto& enemy : m_game.getEnemies()) {
-        sf::RectangleShape enemyShape({ enemy.getWidth(), enemy.getHeight() });
-        enemyShape.setPosition({ enemy.getX(), enemy.getY() });
-        enemyShape.setFillColor(enemy.getHp() > 1 ? sf::Color::Red : sf::Color::Green);
-        m_window.draw(enemyShape);
     }
 
     m_window.display();

@@ -1,14 +1,18 @@
 #include "Game.h"
+#include <cstdlib>
+#include <ctime>
 
 Game::Game()
     : m_player(370.f, 530.f),
       m_shootCooldown(0.f),
+      m_enemyShootTimer(1.2f),
       m_enemyDirection(1.f),
       m_enemySpeed(80.f),
       m_score(0),
       m_gameOver(false),
       m_victory(false)
 {
+    std::srand(static_cast<unsigned int>(std::time(nullptr)));
     spawnEnemies();
 }
 
@@ -17,6 +21,7 @@ void Game::reset() {
     m_bullets.clear();
     m_enemies.clear();
     m_shootCooldown = 0.f;
+    m_enemyShootTimer = 1.2f;
     m_enemyDirection = 1.f;
     m_enemySpeed = 80.f;
     m_score = 0;
@@ -34,8 +39,8 @@ void Game::spawnEnemies() {
     const float stepY = 40.f;
 
     for (int r = 0; r < rows; ++r) {
-        int hp = (r == 0) ? 2 : 1;       
-        int points = (r == 0) ? 20 : 10; 
+        int hp = (r == 0) ? 2 : 1;
+        int points = (r == 0) ? 20 : 10;
 
         for (int c = 0; c < cols; ++c) {
             float x = startX + c * stepX;
@@ -61,9 +66,20 @@ void Game::playerShoot() {
     if (m_shootCooldown <= 0.f) {
         float bulletX = m_player.getX() + m_player.getWidth() / 2.f - 3.f;
         float bulletY = m_player.getY() - 16.f;
-        m_bullets.emplace_back(bulletX, bulletY, -500.f);
+        m_bullets.emplace_back(bulletX, bulletY, -500.f); 
         m_shootCooldown = 0.25f;
     }
+}
+
+void Game::enemyShoot() {
+    if (m_gameOver || m_victory || m_enemies.empty()) return;
+
+    size_t index = static_cast<size_t>(std::rand()) % m_enemies.size();
+    const Enemy& shooter = m_enemies[index];
+
+    float bulletX = shooter.getX() + shooter.getWidth() / 2.f - 3.f;
+    float bulletY = shooter.getY() + shooter.getHeight();
+    m_bullets.emplace_back(bulletX, bulletY, 300.f); 
 }
 
 void Game::update(float dt) {
@@ -71,6 +87,12 @@ void Game::update(float dt) {
 
     if (m_shootCooldown > 0.f) {
         m_shootCooldown -= dt;
+    }
+
+    m_enemyShootTimer -= dt;
+    if (m_enemyShootTimer <= 0.f) {
+        enemyShoot();
+        m_enemyShootTimer = 1.2f;
     }
 
     updateBullets(dt);
@@ -122,19 +144,32 @@ void Game::handleCollisions() {
     for (auto& bullet : m_bullets) {
         if (!bullet.isActive()) continue;
 
-        for (auto& enemy : m_enemies) {
-            if (!enemy.isAlive()) continue;
+        if (bullet.isPlayerBullet()) {
+            for (auto& enemy : m_enemies) {
+                if (!enemy.isAlive()) continue;
 
+                if (checkCollision(
+                    bullet.getX(), bullet.getY(), bullet.getWidth(), bullet.getHeight(),
+                    enemy.getX(), enemy.getY(), enemy.getWidth(), enemy.getHeight()))
+                {
+                    bullet.destroy();
+                    enemy.takeHit();
+                    if (!enemy.isAlive()) {
+                        m_score += enemy.getPoints();
+                    }
+                    break;
+                }
+            }
+        } else {
             if (checkCollision(
                 bullet.getX(), bullet.getY(), bullet.getWidth(), bullet.getHeight(),
-                enemy.getX(), enemy.getY(), enemy.getWidth(), enemy.getHeight()))
+                m_player.getX(), m_player.getY(), m_player.getWidth(), m_player.getHeight()))
             {
                 bullet.destroy();
-                enemy.takeHit();
-                if (!enemy.isAlive()) {
-                    m_score += enemy.getPoints();
+                m_player.loseLife();
+                if (!m_player.isAlive()) {
+                    m_gameOver = true;
                 }
-                break;
             }
         }
     }

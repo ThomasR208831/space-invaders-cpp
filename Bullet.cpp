@@ -23,6 +23,7 @@ float Bullet::getY() const { return m_y; }
 float Bullet::getWidth() const { return m_width; }
 float Bullet::getHeight() const { return m_height; }
 bool Bullet::isActive() const { return m_active; }
+bool Bullet::isPlayerBullet() const { return m_speedY < 0.f; }
 
 bool Bullet::isOffScreen(float boardHeight) const {
     return (m_y + m_height < 0.f) || (m_y > boardHeight);
